@@ -9,6 +9,12 @@ class ChatRequest(BaseModel):
         description="User's question",
     )
 
+    document_id: str = Field(
+        ...,
+        min_length=1,
+        description="ID of the document to use for retrieval",
+    )
+
 
 class Source(BaseModel):
     source: str

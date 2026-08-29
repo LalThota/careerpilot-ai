@@ -1,16 +1,15 @@
-from app.rag.loader import load_pdf
-from app.rag.chunker import chunk_text
 from app.rag.embeddings import EmbeddingService
 
 
-text = load_pdf("data/test.pdf")
-chunks = chunk_text(text)
+def test_embeddings():
+    service = EmbeddingService()
 
-print(f"Total chunks: {len(chunks)}")
+    chunks = [
+        "Python is a programming language.",
+        "FastAPI is a Python web framework.",
+    ]
 
-embedding_service = EmbeddingService()
+    embeddings = service.embed_documents(chunks)
 
-embeddings = embedding_service.embed_documents(chunks)
-
-print(f"Number of embeddings: {len(embeddings)}")
-print(f"Embedding dimensions: {len(embeddings[0])}")
+    assert len(embeddings) == len(chunks)
+    assert len(embeddings[0]) > 0

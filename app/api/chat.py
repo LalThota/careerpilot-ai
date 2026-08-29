@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
-from slowapi import Limiter
 
 from app.core.dependencies import get_rag_pipeline
 from app.core.rate_limit import limiter
@@ -25,6 +24,7 @@ def chat(request: Request, request_body: ChatRequest):
 
         result = pipeline.ask(
             question=request_body.question,
+            document_id=request_body.document_id,
             top_k=5,
         )
 

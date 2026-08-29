@@ -50,14 +50,18 @@ class RAGPipeline:
     def retrieve(
         self,
         query: str,
+        document_id: str,
         top_k: int = 5,
     ):
         """
-        Retrieve relevant document chunks.
+        Retrieve relevant chunks from the selected document.
         """
 
         if not query or not query.strip():
             raise ValueError("Query cannot be empty.")
+
+        if not document_id or not document_id.strip():
+            raise ValueError("Document ID cannot be empty.")
 
         query_embedding = (
             self.embedding_service.embed_query(
@@ -67,28 +71,35 @@ class RAGPipeline:
 
         return self.vector_store.search(
             query_embedding=query_embedding,
+            document_id=document_id.strip(),
             top_k=top_k,
         )
 
     def ask(
         self,
         question: str,
+        document_id: str,
         top_k: int = 5,
     ) -> dict:
         """
-        Retrieve relevant context and generate
-        a grounded answer.
+        Retrieve relevant context from the selected document
+        and generate a grounded answer.
         """
 
         results = self.retrieve(
             query=question,
+            document_id=document_id,
             top_k=top_k,
         )
 
         documents = results["documents"][0]
         metadatas = results["metadatas"][0]
 
-        # Combine retrieved documents into context
+        if not documents:
+            raise ValueError(
+                "No relevant information was found in the selected document."
+            )
+
         context_parts = []
 
         for document in documents:
@@ -96,7 +107,6 @@ class RAGPipeline:
 
         context = "\n\n".join(context_parts)
 
-        # Generate answer using retrieved context
         answer = self.llm_service.generate(
             question=question,
             context=context,

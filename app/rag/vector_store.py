@@ -53,13 +53,17 @@ class VectorStore:
     def search(
         self,
         query_embedding: list[float],
+        document_id: str,
         top_k: int = 5,
     ):
         """
-        Retrieve the most relevant chunks.
+        Retrieve chunks only from the selected document.
         """
 
         return self.collection.query(
             query_embeddings=[query_embedding],
             n_results=top_k,
+            where={
+                "document_id": document_id
+            },
         )

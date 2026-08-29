@@ -1,59 +1,69 @@
-from app.rag.loader import load_pdf
-from app.rag.chunker import chunk_text
+import uuid
+
 from app.rag.embeddings import EmbeddingService
 from app.rag.vector_store import VectorStore
 
 
-# Load document
-text = load_pdf("data/test.pdf")
+def test_vector_store_filters_by_document():
+    service = EmbeddingService()
 
-# Create chunks
-chunks = chunk_text(text)
+    document_a = [
+        "Candidate A studied Computer Science at University Alpha."
+    ]
 
-print(f"Chunks created: {len(chunks)}")
+    document_b = [
+        "Candidate B studied Mechanical Engineering at University Beta."
+    ]
 
+    embeddings_a = service.embed_documents(document_a)
+    embeddings_b = service.embed_documents(document_b)
 
-# Generate embeddings
-embedding_service = EmbeddingService()
+    store = VectorStore()
 
-embeddings = embedding_service.embed_documents(chunks)
+    unique_suffix = uuid.uuid4().hex
 
-print(f"Embeddings created: {len(embeddings)}")
+    document_id_a = f"test_a_{unique_suffix}"
+    document_id_b = f"test_b_{unique_suffix}"
 
+    store.add_documents(
+        chunks=document_a,
+        embeddings=embeddings_a,
+        source="candidate_a.pdf",
+        document_id=document_id_a,
+    )
 
-# Store in ChromaDB
-vector_store = VectorStore()
+    store.add_documents(
+        chunks=document_b,
+        embeddings=embeddings_b,
+        source="candidate_b.pdf",
+        document_id=document_id_b,
+    )
 
-vector_store.add_documents(
-    chunks=chunks,
-    embeddings=embeddings,
-    source="AI_ML_Intern_Assessment_Round_1.pdf"
-)
+    query_embedding = service.embed_query(
+        "What university did the candidate attend?"
+    )
 
-print("Documents stored successfully!")
+    results_a = store.search(
+        query_embedding=query_embedding,
+        document_id=document_id_a,
+        top_k=5,
+    )
 
+    results_b = store.search(
+        query_embedding=query_embedding,
+        document_id=document_id_b,
+        top_k=5,
+    )
 
-# Test retrieval
-query = "What are the requirements for the AI chatbot?"
+    assert results_a["metadatas"][0]
+    assert results_b["metadatas"][0]
 
-query_embedding = embedding_service.embed_query(query)
+    assert all(
+        metadata["document_id"] == document_id_a
+        for metadata in results_a["metadatas"][0]
+    )
 
-results = vector_store.search(
-    query_embedding=query_embedding,
-    top_k=3
-)
-
-
-print("\n--- Retrieved Results ---")
-
-documents = results["documents"][0]
-metadatas = results["metadatas"][0]
-
-for i, (document, metadata) in enumerate(
-    zip(documents, metadatas),
-    start=1
-):
-    print(f"\nResult {i}")
-    print(f"Source: {metadata['source']}")
-    print(f"Chunk ID: {metadata['chunk_id']}")
-    print(f"Text: {document[:500]}")
+    assert all(
+        metadata["document_id"] == document_id_b
+        for metadata in results_b["metadatas"][0]
+    )

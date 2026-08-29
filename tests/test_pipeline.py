@@ -1,32 +1,25 @@
+import pytest
+
 from app.rag.pipeline import RAGPipeline
 
 
-pipeline = RAGPipeline()
+def test_pipeline_requires_document_id():
+    pipeline = RAGPipeline()
 
-# Ingest the assessment PDF
-chunks_count = pipeline.ingest_document(
-    file_path="data/test.pdf",
-    source="AI_ML_Intern_Assessment_Round_1.pdf",
-    document_id="assessment_test",
-)
-
-print("Document ingested successfully!")
-print(f"Chunks stored: {chunks_count}")
+    with pytest.raises(ValueError, match="Document ID"):
+        pipeline.retrieve(
+            query="test question",
+            document_id="",
+            top_k=3,
+        )
 
 
-# Test retrieval
-query = "What does the assessment require for Dockerization?"
+def test_pipeline_requires_query():
+    pipeline = RAGPipeline()
 
-results = pipeline.retrieve(
-    query=query,
-    top_k=3,
-)
-
-print("\n--- Retrieved Context ---")
-
-for i, document in enumerate(
-    results["documents"][0],
-    start=1
-):
-    print(f"\nResult {i}:")
-    print(document[:600])
+    with pytest.raises(ValueError, match="Query cannot be empty"):
+        pipeline.retrieve(
+            query="",
+            document_id="test-document",
+            top_k=3,
+        )

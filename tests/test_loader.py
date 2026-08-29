@@ -1,12 +1,22 @@
+from pathlib import Path
+
+from pypdf import PdfWriter
+
 from app.rag.loader import load_pdf
 
 
-pdf_path = "data/test.pdf"
+def create_test_pdf(path: Path) -> None:
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
 
-text = load_pdf(pdf_path)
+    with path.open("wb") as file:
+        writer.write(file)
 
-print("PDF loaded successfully!")
-print(f"Characters extracted: {len(text)}")
 
-print("\n--- First 1000 characters ---\n")
-print(text[:1000])
+def test_load_pdf(tmp_path):
+    pdf_path = tmp_path / "test.pdf"
+    create_test_pdf(pdf_path)
+
+    text = load_pdf(str(pdf_path))
+
+    assert isinstance(text, str)
