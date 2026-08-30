@@ -67,7 +67,6 @@ function App() {
       setDocumentId(data.document_id);
       setDocumentName(data.filename);
       setDocumentChunks(data.chunks);
-
       setMessages([]);
 
       setUploadStatus(
@@ -174,276 +173,356 @@ function App() {
     setQuestion(text);
   };
 
+  const handleFileChange = (event) => {
+    const selectedFile = event.target.files?.[0] || null;
+    setFile(selectedFile);
+    setUploadStatus("");
+  };
+
   return (
-    <div className="app">
-      <header className="header">
+    <div className="app-shell">
+      {/* ───────────────── HEADER ───────────────── */}
+      <header className="topbar">
         <div className="brand">
-          <div className="logo">
+          <div className="brand-mark">
             <span>✦</span>
           </div>
 
-          <div>
-            <h1>CareerPilot AI</h1>
-            <p>Your intelligent career document copilot</p>
+          <div className="brand-copy">
+            <strong>CareerPilot</strong>
+            <span>AI document intelligence</span>
           </div>
         </div>
 
-        <div className="status-badge">
-          <span className="status-dot"></span>
-          <span>RAG Active</span>
+        <div className="topbar-status">
+          <span className="online-dot"></span>
+          <span>RAG system online</span>
         </div>
       </header>
 
-      <main className="container">
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span>AI-POWERED</span>
-              <span className="eyebrow-line"></span>
-              <span>DOCUMENT INTELLIGENCE</span>
+      {/* ───────────────── WORKSPACE ───────────────── */}
+      <div className="workspace">
+        {/* ───────────────── SIDEBAR ───────────────── */}
+        <aside className="sidebar">
+          <div className="sidebar-section">
+            <div className="sidebar-label">WORKSPACE</div>
+
+            <div className="nav-item active">
+              <span className="nav-icon">✦</span>
+              <span>AI Chat</span>
             </div>
 
-            <h2>
-              Ask your documents.
-              <br />
-              <span>Get grounded answers.</span>
-            </h2>
-
-            <p>
-              Upload your career documents and interact with them using
-              retrieval-augmented generation. CareerPilot retrieves relevant
-              context before generating every answer.
-            </p>
-          </div>
-
-          <div className="hero-stat">
-            <div className="stat-icon">⌁</div>
-            <div>
-              <strong>Grounded AI</strong>
-              <span>Context-aware responses</span>
+            <div className="nav-item">
+              <span className="nav-icon">▣</span>
+              <span>Documents</span>
             </div>
           </div>
-        </section>
 
-        <div className="grid">
-          <aside className="sidebar">
-            <section className="card auth-card">
-              <div className="section-title">
-                <div className="icon">⌘</div>
-                <div>
-                  <h3>Authentication</h3>
-                  <p>Secure application access</p>
-                </div>
+          <div className="sidebar-divider"></div>
+
+          {/* API KEY */}
+          <section className="side-panel">
+            <div className="side-panel-heading">
+              <div className="side-panel-icon">⌁</div>
+
+              <div>
+                <strong>Authentication</strong>
+                <span>Application access</span>
               </div>
+            </div>
 
-              <label htmlFor="api-key">Application API key</label>
+            <label htmlFor="api-key">API key</label>
 
-              <div className="input-wrapper">
-                <span className="input-prefix">KEY</span>
+            <input
+              id="api-key"
+              className="sidebar-input"
+              type="password"
+              placeholder="Enter your API key"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+            />
 
-                <input
-                  id="api-key"
-                  type="password"
-                  placeholder="Enter your API key"
-                  value={apiKey}
-                  onChange={(event) =>
-                    setApiKey(event.target.value)
-                  }
-                />
+            <div className="key-status">
+              <span>●</span>
+              {apiKey.trim()
+                ? "API key entered"
+                : "Waiting for API key"}
+            </div>
+          </section>
+
+          {/* DOCUMENT */}
+          <section className="side-panel document-panel">
+            <div className="side-panel-heading">
+              <div className="side-panel-icon">▱</div>
+
+              <div>
+                <strong>Knowledge base</strong>
+                <span>Your active document</span>
               </div>
+            </div>
 
-              <p className="security-note">
-                Your LLM credentials remain securely on the server.
-              </p>
-            </section>
+            <label className="upload-zone">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handleFileChange}
+              />
 
-            <section className="card upload-card">
-              <div className="section-title">
-                <div className="icon">↥</div>
-                <div>
-                  <h3>Knowledge Base</h3>
-                  <p>Upload a PDF to get started</p>
-                </div>
-              </div>
+              <div className="upload-zone-icon">↑</div>
 
-              <label className="file-picker">
-                <input
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  onChange={(event) => {
-                    setFile(event.target.files?.[0] || null);
-                    setUploadStatus("");
-                  }}
-                />
+              <strong>
+                {file ? file.name : "Choose PDF"}
+              </strong>
 
-                <div className="upload-circle">
-                  <span>↑</span>
-                </div>
+              <span>
+                {file
+                  ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
+                  : "PDF · Maximum 10 MB"}
+              </span>
+            </label>
 
-                <strong>
-                  {file ? file.name : "Choose a PDF document"}
-                </strong>
+            <button
+              className="index-button"
+              onClick={uploadDocument}
+              disabled={uploading}
+            >
+              {uploading ? (
+                <>
+                  <span className="spinner"></span>
+                  Indexing...
+                </>
+              ) : (
+                <>
+                  Index document
+                  <span>→</span>
+                </>
+              )}
+            </button>
 
-                <small>
-                  {file
-                    ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
-                    : "Drag & drop or browse · Max 10 MB"}
-                </small>
-              </label>
-
-              <button
-                className="primary-button full-width"
-                onClick={uploadDocument}
-                disabled={uploading}
+            {uploadStatus && (
+              <div
+                className={`upload-message ${
+                  uploadStatus.startsWith("✓")
+                    ? "success"
+                    : uploadStatus.startsWith("Upload failed")
+                    ? "error"
+                    : "info"
+                }`}
               >
-                {uploading ? (
-                  <>
-                    <span className="button-spinner"></span>
-                    Indexing document...
-                  </>
-                ) : (
-                  <>
-                    Upload & Index
-                    <span>→</span>
-                  </>
-                )}
-              </button>
+                {uploadStatus}
+              </div>
+            )}
 
-              {uploadStatus && (
-                <div
-                  className={`upload-status ${
-                    uploadStatus.startsWith("✓")
-                      ? "success"
-                      : uploadStatus.startsWith("Upload failed")
-                      ? "error"
-                      : "info"
-                  }`}
-                >
-                  {uploadStatus}
+            {documentId && (
+              <div className="active-document">
+                <div className="file-badge">PDF</div>
+
+                <div className="active-document-copy">
+                  <strong>{documentName}</strong>
+                  <span>{documentChunks} chunks indexed</span>
                 </div>
-              )}
 
-              {documentId && (
-                <div className="document-active">
-                  <div className="document-icon">PDF</div>
+                <div className="document-check">✓</div>
+              </div>
+            )}
+          </section>
 
-                  <div className="document-details">
-                    <strong>{documentName}</strong>
-                    <span>
-                      {documentChunks} chunks · Indexed
-                    </span>
-                  </div>
+          {/* HOW IT WORKS */}
+          <section className="side-panel process-panel">
+            <div className="side-panel-heading">
+              <div className="side-panel-icon">◇</div>
 
-                  <span className="active-check">✓</span>
-                </div>
-              )}
-            </section>
+              <div>
+                <strong>How it works</strong>
+                <span>Behind every answer</span>
+              </div>
+            </div>
 
-            <section className="info-card">
-              <div className="info-heading">
-                <span className="info-symbol">✦</span>
-                <strong>How CareerPilot works</strong>
+            <div className="process-step">
+              <div className="process-number">01</div>
+              <div>
+                <strong>Upload</strong>
+                <span>Add your PDF</span>
+              </div>
+            </div>
+
+            <div className="process-line"></div>
+
+            <div className="process-step">
+              <div className="process-number">02</div>
+              <div>
+                <strong>Index</strong>
+                <span>Extract & embed</span>
+              </div>
+            </div>
+
+            <div className="process-line"></div>
+
+            <div className="process-step">
+              <div className="process-number">03</div>
+              <div>
+                <strong>Retrieve</strong>
+                <span>Find relevant context</span>
+              </div>
+            </div>
+
+            <div className="process-line"></div>
+
+            <div className="process-step">
+              <div className="process-number">04</div>
+              <div>
+                <strong>Answer</strong>
+                <span>Generate grounded response</span>
+              </div>
+            </div>
+          </section>
+
+          <div className="sidebar-footer">
+            <span>CareerPilot AI</span>
+            <span>v1.0</span>
+          </div>
+        </aside>
+
+        {/* ───────────────── MAIN ───────────────── */}
+        <main className="main-content">
+          {/* HERO */}
+          <section className="hero-section">
+            <div className="hero-content">
+              <div className="hero-eyebrow">
+                <span className="hero-eyebrow-dot"></span>
+                DOCUMENT-GROUNDED AI
               </div>
 
-              <div className="step">
-                <span>01</span>
+              <h1>
+                Ask your documents.
+                <br />
+                <span>Understand them faster.</span>
+              </h1>
+
+              <p>
+                Upload a career document and ask questions in natural
+                language. CareerPilot retrieves relevant context before
+                generating every response.
+              </p>
+
+              <div className="hero-pills">
                 <div>
-                  <strong>Upload</strong>
-                  <small>Add your PDF document</small>
+                  <span>01</span>
+                  Document-aware
+                </div>
+
+                <div>
+                  <span>02</span>
+                  Source-backed
+                </div>
+
+                <div>
+                  <span>03</span>
+                  RAG powered
                 </div>
               </div>
+            </div>
 
-              <div className="step">
-                <span>02</span>
-                <div>
-                  <strong>Index</strong>
-                  <small>Extract, chunk & embed</small>
-                </div>
+            <div className="hero-visual">
+              <div className="visual-glow"></div>
+
+              <div className="document-orbit orbit-one">
+                <span>PDF</span>
               </div>
 
-              <div className="step">
-                <span>03</span>
-                <div>
-                  <strong>Retrieve</strong>
-                  <small>Find relevant context</small>
-                </div>
+              <div className="document-orbit orbit-two">
+                <span>AI</span>
               </div>
 
-              <div className="step">
-                <span>04</span>
-                <div>
-                  <strong>Answer</strong>
-                  <small>Generate grounded response</small>
-                </div>
+              <div className="hero-core">
+                <span>✦</span>
               </div>
-            </section>
-          </aside>
 
-          <section className="chat-card">
-            <div className="chat-header">
-              <div className="chat-title">
-                <div className="ai-avatar">✦</div>
+              <div className="visual-label">
+                <strong>Grounded AI</strong>
+                <span>Retrieval → Context → Answer</span>
+              </div>
+            </div>
+          </section>
+
+          {/* CHAT */}
+          <section className="chat-workspace">
+            <div className="chat-top">
+              <div className="chat-heading">
+                <div className="chat-avatar">✦</div>
 
                 <div>
-                  <h3>CareerPilot Chat</h3>
+                  <h2>CareerPilot Chat</h2>
+
                   <p>
                     {documentId
-                      ? `Answering from ${documentName}`
-                      : "Upload a document to begin"}
+                      ? `Working with ${documentName}`
+                      : "Upload a document to start"}
                   </p>
                 </div>
               </div>
 
-              {messages.length > 0 && (
-                <button
-                  className="clear-button"
-                  onClick={clearChat}
-                >
-                  Clear conversation
-                </button>
-              )}
+              <div className="chat-actions">
+                {documentId && (
+                  <div className="document-status">
+                    <span></span>
+                    Document active
+                  </div>
+                )}
+
+                {messages.length > 0 && (
+                  <button
+                    className="clear-chat"
+                    onClick={clearChat}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="chat-context">
-              <div className="context-indicator">
-                <span></span>
-                {documentId
-                  ? "Retrieval restricted to selected document"
-                  : "No document selected"}
+            <div className="chat-context-bar">
+              <div>
+                <span className="context-icon">⌁</span>
+
+                <span>
+                  {documentId
+                    ? "Responses are grounded in the selected document"
+                    : "No document selected"}
+                </span>
               </div>
 
               {documentId && (
-                <div className="context-document">
-                  <span>PDF</span>
+                <span className="context-name">
                   {documentName}
-                </div>
+                </span>
               )}
             </div>
 
-            <div className="messages">
-              {messages.length === 0 && (
-                <div className="empty-state">
-                  <div className="empty-orb">
+            <div className="messages-area">
+              {messages.length === 0 ? (
+                <div className="welcome-state">
+                  <div className="welcome-symbol">
                     <span>✦</span>
                   </div>
 
-                  <span className="empty-eyebrow">
+                  <div className="welcome-label">
                     CAREERPILOT AI
-                  </span>
+                  </div>
 
                   <h3>
-                    What would you like
+                    Your documents,
                     <br />
-                    to discover?
+                    <span>your answers.</span>
                   </h3>
 
                   <p>
-                    Upload a document and ask questions.
-                    <br />
-                    I'll retrieve the relevant information for you.
+                    {documentId
+                      ? "Your document is ready. Ask a question to retrieve relevant information."
+                      : "Upload a PDF from the workspace and start exploring its contents."}
                   </p>
 
-                  <div className="suggestions">
+                  <div className="suggestion-grid">
                     <button
                       onClick={() =>
                         useSuggestion(
@@ -451,8 +530,12 @@ function App() {
                         )
                       }
                     >
-                      <span>⌁</span>
-                      Main requirements
+                      <span>01</span>
+                      <div>
+                        <strong>Main requirements</strong>
+                        <small>Identify key requirements</small>
+                      </div>
+                      <b>↗</b>
                     </button>
 
                     <button
@@ -462,8 +545,12 @@ function App() {
                         )
                       }
                     >
-                      <span>◈</span>
-                      Summarize
+                      <span>02</span>
+                      <div>
+                        <strong>Summarize</strong>
+                        <small>Get a concise overview</small>
+                      </div>
+                      <b>↗</b>
                     </button>
 
                     <button
@@ -473,142 +560,153 @@ function App() {
                         )
                       }
                     >
-                      <span>◇</span>
-                      Technical details
+                      <span>03</span>
+                      <div>
+                        <strong>Technical details</strong>
+                        <small>Find important information</small>
+                      </div>
+                      <b>↗</b>
                     </button>
                   </div>
                 </div>
-              )}
+              ) : (
+                <div className="conversation">
+                  {messages.map((message, index) => (
+                    <div
+                      key={index}
+                      className={`message-row ${message.role}`}
+                    >
+                      <div className="message-avatar">
+                        {message.role === "user"
+                          ? "YOU"
+                          : "✦"}
+                      </div>
 
-              {messages.map((message, index) => (
-                <div
-                  key={index}
-                  className={`message-row ${message.role}`}
-                >
-                  <div className="avatar">
-                    {message.role === "user" ? "YOU" : "✦"}
-                  </div>
-
-                  <div className="message">
-                    <div className="message-label">
-                      {message.role === "user"
-                        ? "You"
-                        : "CareerPilot AI"}
-                    </div>
-
-                    <div className="message-content">
-                      {message.content}
-                    </div>
-
-                    {message.sources &&
-                      message.sources.length > 0 && (
-                        <div className="sources">
-                          <div className="sources-title">
-                            <span>⌁</span>
-                            Retrieved sources
-                          </div>
-
-                          {message.sources.map(
-                            (source, sourceIndex) => (
-                              <div
-                                className="source-item"
-                                key={sourceIndex}
-                              >
-                                <span className="source-number">
-                                  {String(sourceIndex + 1).padStart(
-                                    2,
-                                    "0"
-                                  )}
-                                </span>
-
-                                <div>
-                                  <strong>
-                                    {source.source}
-                                  </strong>
-
-                                  <span>
-                                    Chunk {source.chunk_id}
-                                  </span>
-                                </div>
-                              </div>
-                            )
-                          )}
+                      <div className="message-column">
+                        <div className="message-meta">
+                          {message.role === "user"
+                            ? "You"
+                            : "CareerPilot AI"}
                         </div>
-                      )}
-                  </div>
-                </div>
-              ))}
 
-              {loading && (
-                <div className="message-row assistant">
-                  <div className="avatar">✦</div>
+                        <div className="message-bubble">
+                          {message.content}
+                        </div>
 
-                  <div className="message">
-                    <div className="message-label">
-                      CareerPilot AI
+                        {message.sources &&
+                          message.sources.length > 0 && (
+                            <div className="source-panel">
+                              <div className="source-heading">
+                                <span>⌁</span>
+                                Retrieved sources
+                              </div>
+
+                              {message.sources.map(
+                                (source, sourceIndex) => (
+                                  <div
+                                    className="source-row"
+                                    key={sourceIndex}
+                                  >
+                                    <span className="source-index">
+                                      {String(
+                                        sourceIndex + 1
+                                      ).padStart(2, "0")}
+                                    </span>
+
+                                    <div>
+                                      <strong>
+                                        {source.source}
+                                      </strong>
+
+                                      <span>
+                                        Chunk{" "}
+                                        {source.chunk_id}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          )}
+                      </div>
                     </div>
+                  ))}
 
-                    <div className="typing">
-                      <span></span>
-                      <span></span>
-                      <span></span>
-                      <em>Retrieving context...</em>
+                  {loading && (
+                    <div className="message-row assistant">
+                      <div className="message-avatar">✦</div>
+
+                      <div className="message-column">
+                        <div className="message-meta">
+                          CareerPilot AI
+                        </div>
+
+                        <div className="typing-bubble">
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                          <em>Retrieving context...</em>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="input-area">
-              <input
-                type="text"
-                placeholder={
-                  documentId
-                    ? "Ask anything about your document..."
-                    : "Upload a PDF to start chatting..."
-                }
-                value={question}
-                onChange={(event) =>
-                  setQuestion(event.target.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    sendMessage();
+            {/* INPUT */}
+            <div className="composer">
+              <div className="composer-inner">
+                <input
+                  type="text"
+                  placeholder={
+                    documentId
+                      ? "Ask anything about your document..."
+                      : "Upload a PDF to unlock chat..."
                   }
-                }}
-                disabled={loading || !documentId}
-              />
+                  value={question}
+                  onChange={(event) =>
+                    setQuestion(event.target.value)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      sendMessage();
+                    }
+                  }}
+                  disabled={loading || !documentId}
+                />
 
-              <button
-                className="send-button"
-                onClick={sendMessage}
-                disabled={
-                  loading ||
-                  !question.trim() ||
-                  !documentId
-                }
-              >
-                {loading ? (
-                  <span className="button-spinner"></span>
-                ) : (
-                  "↑"
-                )}
-              </button>
+                <button
+                  className="send-button"
+                  onClick={sendMessage}
+                  disabled={
+                    loading ||
+                    !question.trim() ||
+                    !documentId
+                  }
+                  aria-label="Send message"
+                >
+                  {loading ? (
+                    <span className="spinner"></span>
+                  ) : (
+                    "↑"
+                  )}
+                </button>
+              </div>
+
+              <div className="composer-footer">
+                <span>
+                  ↳ Press Enter to send
+                </span>
+
+                <span>
+                  CareerPilot retrieves context before answering
+                </span>
+              </div>
             </div>
-
-            <p className="chat-disclaimer">
-              CareerPilot retrieves relevant document context before
-              generating each answer.
-            </p>
           </section>
-        </div>
-      </main>
-
-      <footer className="footer">
-        <span>CareerPilot AI</span>
-        <span>RAG-powered document intelligence</span>
-        <span>● Secure API</span>
-      </footer>
+        </main>
+      </div>
     </div>
   );
 }
